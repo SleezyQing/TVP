@@ -1,117 +1,65 @@
-// ==========================
-// SCROLL REVEAL ANIMATION
-// ==========================
+/* TheVigilantProtocol — shared interactions */
+(() => {
+  "use strict";
 
-const hiddenElements = document.querySelectorAll(".hidden");
+  const menuButton = document.querySelector(".menu-toggle");
+  const menu = document.querySelector("#primary-menu");
 
-const observer = new IntersectionObserver((entries) => {
+  if (menuButton && menu) {
+    menuButton.addEventListener("click", () => {
+      const isOpen = menu.classList.toggle("open");
+      menuButton.setAttribute("aria-expanded", String(isOpen));
+      menuButton.setAttribute("aria-label", isOpen ? "Close navigation" : "Open navigation");
+    });
 
-  entries.forEach((entry) => {
+    menu.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => {
+        menu.classList.remove("open");
+        menuButton.setAttribute("aria-expanded", "false");
+        menuButton.setAttribute("aria-label", "Open navigation");
+      });
+    });
 
-    if(entry.isIntersecting){
-      entry.target.classList.add("show");
-    }
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        menu.classList.remove("open");
+        menuButton.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
 
+  const year = document.querySelector("#year");
+  if (year) year.textContent = new Date().getFullYear();
+
+  const revealItems = document.querySelectorAll(".reveal");
+  if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const observer = new IntersectionObserver((entries, currentObserver) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          currentObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -35px 0px" });
+    revealItems.forEach((item) => observer.observe(item));
+  } else {
+    revealItems.forEach((item) => item.classList.add("is-visible"));
+  }
+
+  // Project-category filters are only present on projects.html.
+  const filterButtons = document.querySelectorAll(".filter-button");
+  const projectEntries = document.querySelectorAll(".project-entry");
+  filterButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      const filter = button.dataset.filter;
+      filterButtons.forEach((item) => {
+        const selected = item === button;
+        item.classList.toggle("active", selected);
+        item.setAttribute("aria-pressed", String(selected));
+      });
+      projectEntries.forEach((entry) => {
+        entry.hidden = !(filter === "all" || entry.dataset.category === filter);
+      });
+    });
   });
-
-});
-
-hiddenElements.forEach((el) => observer.observe(el));
-
-
-// ==========================
-// PARALLAX EFFECT
-// ==========================
-
-window.addEventListener("scroll", () => {
-
-  const scrollY = window.scrollY;
-
-  document.querySelector(".hero-content").style.transform =
-    `translateY(${scrollY * 0.2}px)`;
-
-});
-
-
-// ==========================
-// THREE.JS SCI-FI PARTICLES
-// ==========================
-
-const scene = new THREE.Scene();
-
-const camera = new THREE.PerspectiveCamera(
-  75,
-  window.innerWidth / window.innerHeight,
-  0.1,
-  1000
-);
-
-const renderer = new THREE.WebGLRenderer({
-  canvas: document.querySelector("#bg"),
-  alpha: true
-});
-
-renderer.setSize(window.innerWidth, window.innerHeight);
-
-camera.position.z = 5;
-
-
-// PARTICLES
-
-const particlesGeometry = new THREE.BufferGeometry();
-
-const particlesCount = 5000;
-
-const posArray = new Float32Array(particlesCount * 3);
-
-for(let i = 0; i < particlesCount * 3; i++){
-
-  posArray[i] = (Math.random() - 0.5) * 25;
-
-}
-
-particlesGeometry.setAttribute(
-  'position',
-  new THREE.BufferAttribute(posArray, 3)
-);
-
-const particlesMaterial = new THREE.PointsMaterial({
-  size:0.02,
-  color:0x00f7ff
-});
-
-const particlesMesh = new THREE.Points(
-  particlesGeometry,
-  particlesMaterial
-);
-
-scene.add(particlesMesh);
-
-
-// ANIMATION
-
-function animate(){
-
-  requestAnimationFrame(animate);
-
-  particlesMesh.rotation.y += 0.0008;
-  particlesMesh.rotation.x += 0.0003;
-
-  renderer.render(scene, camera);
-
-}
-
-animate();
-
-
-// RESPONSIVE
-
-window.addEventListener("resize", () => {
-
-  camera.aspect = window.innerWidth / window.innerHeight;
-
-  camera.updateProjectionMatrix();
-
-  renderer.setSize(window.innerWidth, window.innerHeight);
-
-});
+})();
